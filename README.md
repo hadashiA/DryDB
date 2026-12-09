@@ -335,7 +335,7 @@ We can store arbitrary byte sequences in value, but it would be convenient if yo
 
 DryDB currently provides built-in serialization by the following libraries:
 
-- [MessagePack-CSharp](https://github.com/MessagePack-CSharp/MessagePack-CSharp)
+- [MessagePack-CSharp](https://github.com/Cysharp/MessagePack-CSharp)
 - System.Text.Json (in progress)
 
 #### DryDB.MessagePack
