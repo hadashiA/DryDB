@@ -132,7 +132,7 @@ namespace DryDB.Unity
             if (offset > 0)
             {
                 var bytesToCopy = offset * sizeof(T);
-                UnsafeUtility.MemCpy(buffer.GetUnsafePtr(), newArray.GetUnsafePtr(), bytesToCopy);
+                UnsafeUtility.MemCpy(newArray.GetUnsafePtr(), buffer.GetUnsafeReadOnlyPtr(), bytesToCopy);
             }
             buffer.Dispose();
             buffer = newArray;
