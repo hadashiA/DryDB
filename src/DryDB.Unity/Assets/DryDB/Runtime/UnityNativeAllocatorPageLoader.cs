@@ -46,6 +46,32 @@ namespace DryDB.Unity
             BufferWriterPool.Enqueue(buffer);
         }
 
+#if !UNITY_2023_1_OR_NEWER
+        static SynchronizationContext? mainThreadContext;
+        static int mainThreadId;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void CaptureMainThreadContext()
+        {
+            mainThreadContext = SynchronizationContext.Current;
+            mainThreadId = Thread.CurrentThread.ManagedThreadId;
+        }
+
+        // Equivalent of Awaitable.MainThreadAsync() for Unity versions earlier than 2023.1.
+        static Task SwitchToMainThreadAsync()
+        {
+            var context = mainThreadContext;
+            if (context == null || Thread.CurrentThread.ManagedThreadId == mainThreadId)
+            {
+                return Task.CompletedTask;
+            }
+
+            var tcs = new TaskCompletionSource<bool>();
+            context.Post(static state => ((TaskCompletionSource<bool>)state!).SetResult(true), tcs);
+            return tcs.Task;
+        }
+#endif
+
         readonly string filePath;
         public int PageSize { get; }
 
@@ -83,6 +109,7 @@ namespace DryDB.Unity
                     1);
             }
 
+#if UNITY_2023_1_OR_NEWER
             await Awaitable.BackgroundThreadAsync();
             try
             {
@@ -93,6 +120,20 @@ namespace DryDB.Unity
                 handle.Dispose();
             }
             await Awaitable.MainThreadAsync();
+#else
+            await Task.Run(() =>
+            {
+                try
+                {
+                    handle.JobHandle.Complete();
+                }
+                finally
+                {
+                    handle.Dispose();
+                }
+            }, CancellationToken.None).ConfigureAwait(false);
+            await SwitchToMainThreadAsync();
+#endif
 
             if (filters is { Length: > 0 })
             {
